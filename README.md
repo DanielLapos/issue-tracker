@@ -1,6 +1,6 @@
 # Issue Tracker API
 
-A REST API for managing projects and their issues, built with Java and Spring Boot. This is a work-in-progress portfolio project; the first resource (projects) is implemented, issues come next.
+A REST API for managing projects and their issues, built with Java and Spring Boot. This is a work-in-progress portfolio project.
 
 ## Tech stack
 
@@ -9,13 +9,14 @@ A REST API for managing projects and their issues, built with Java and Spring Bo
 - PostgreSQL 18, schema managed with Flyway migrations
 - Bean Validation for request validation
 - MapStruct for entity/DTO mapping
+- JUnit 5, Mockito and MockMvc for tests
 - Maven (wrapper included)
 - Docker Compose / Podman Compose for the local database
 
 ## Prerequisites
 
 - JDK 25
-- Docker or Podman with a compose provider (`docker compose` or `podman compose`)
+- Docker
 
 ## Getting started
 
@@ -32,7 +33,7 @@ A REST API for managing projects and their issues, built with Java and Spring Bo
 3. Start PostgreSQL:
 
    ```bash
-   docker compose up -d      # or: podman compose up -d
+   docker compose up -d
    ```
 
 4. Run the application (from the project root, where `.env` is):
@@ -45,15 +46,21 @@ A REST API for managing projects and their issues, built with Java and Spring Bo
 
 To stop the database: `docker compose down`. Add `-v` to also delete the stored data.
 
+## Tests
+
+```bash
+./mvnw test
+```
+
 ## API
 
 ### Projects
 
 | Method | Path                 | Description          | Success | Errors   |
 |--------|----------------------|----------------------|---------|----------|
-| POST   | `/api/projects`      | Create a project     | 201     | 400      |
+| POST   | `/api/projects`      | Create a project     | 201     | 400, 409 |
 | GET    | `/api/projects`      | List all projects    | 200     |          |
-| GET    | `/api/projects/{id}` | Get a project by id  | 200     | 404      |
+| GET    | `/api/projects/{id}` | Get a project by id  | 200     | 400, 404 |
 
 **Request body (POST)**
 
@@ -80,6 +87,8 @@ Content-Type: application/json
 {"id":1,"name":"Website redesign","description":"First project","createdAt":"2026-10-19T08:15:30.123456Z"}
 ```
 
+Errors are returned as `application/problem+json` (RFC 9457). Validation errors list each invalid field.
+
 ## Project structure
 
 ```
@@ -96,12 +105,13 @@ compose.yaml            # local PostgreSQL
 
 - [x] Project resource: create, list, get by id
 - [x] Flyway migrations, PostgreSQL in Compose
-- [ ] Global error handling (duplicate name -> 409, readable validation errors)
+- [x] Global error handling (duplicate name -> 409, field-level validation errors, 404)
+- [x] Controller tests (MockMvc)
+- [ ] Integration tests against a real PostgreSQL (Testcontainers)
+- [ ] CI pipeline
+- [ ] OpenAPI documentation
 - [ ] Issues: status, priority, assignee, filtering
 - [ ] Comments on issues
-- [ ] OpenAPI documentation
-- [ ] Authentication (JWT)
-- [ ] Unit and integration tests, CI pipeline
 
 ## Author
 
