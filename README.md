@@ -11,7 +11,7 @@ A REST API for managing projects and their issues, built with Java and Spring Bo
 - MapStruct for entity/DTO mapping
 - JUnit 5, Mockito and MockMvc for tests
 - Maven (wrapper included)
-- Docker Compose / Podman Compose for the local database
+- Docker Compose for the local database
 
 ## Prerequisites
 
@@ -107,8 +107,8 @@ compose.yaml            # local PostgreSQL
 - [x] Flyway migrations, PostgreSQL in Compose
 - [x] Global error handling (duplicate name -> 409, field-level validation errors, 404)
 - [x] Controller tests (MockMvc)
-- [ ] Integration tests against a real PostgreSQL (Testcontainers)
-- [ ] CI pipeline
+- [x] Integration tests against a real PostgreSQL (Testcontainers)
+- [x] CI pipeline
 - [ ] OpenAPI documentation
 - [ ] Issues: status, priority, assignee, filtering
 - [ ] Comments on issues
