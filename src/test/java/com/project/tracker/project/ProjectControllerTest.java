@@ -2,6 +2,7 @@ package com.project.tracker.project;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -17,7 +18,9 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -106,13 +109,14 @@ public class ProjectControllerTest {
     }
 
     @Test
-    public void getProjectById_nonNumericId_returns400() throws Exception{
+    public void getProjectById_nonNumericId_returns400() throws Exception {
         mockMvc.perform(get("/api/projects/{id}", "aaa"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType("application/problem+json"));
     }
+
     @Test
-    public void createProject_invalidName_returns400() throws Exception {
+    public void createProject_emptyName_returns400() throws Exception {
         RequestBuilder request = MockMvcRequestBuilders
                 .post("/api/projects")
                 .accept(MediaType.APPLICATION_JSON)
@@ -126,5 +130,84 @@ public class ProjectControllerTest {
                 .andExpect(jsonPath("$.errors", hasSize(1)));
     }
 
+    @Test
+    public void projectName_invalidLength_returns400() throws Exception {
+        String name = "a".repeat(101);
+        ProjectRequestRecord requestRecord = new ProjectRequestRecord(name, "");
+
+        Project project = new Project();
+        project.setName(name);
+
+        when(projectMapper.toProject(requestRecord)).thenReturn(project);
+        RequestBuilder request = MockMvcRequestBuilders
+                .post("/api/projects")
+                .accept(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"" + name + "\",\"description\":\"\"}")
+                .contentType(MediaType.APPLICATION_JSON);
+
+        mockMvc.perform(request)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("name"))
+                .andExpect(content().contentType("application/problem+json"));
+    }
+
+    @Test
+    public void projectName_validLength_returns201() throws Exception {
+        String name = "a".repeat(100);
+        ProjectRequestRecord requestRecord = new ProjectRequestRecord(name, "");
+
+        Project project = new Project();
+        project.setName(name);
+        ReflectionTestUtils.setField(project, "id", 100L);
+        record = new ProjectResponseRecord(project.getId(), project.getName(), project.getDescription(), project.getCreatedAt());
+
+        when(projectMapper.toProject(requestRecord)).thenReturn(project);
+        when(projectRepository.save(any())).thenReturn(project);
+
+        when(projectMapper.toRecord(any())).thenReturn(record);
+
+        RequestBuilder request = MockMvcRequestBuilders
+                .post("/api/projects")
+                .accept(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"" + name + "\",\"description\":\"\"}")
+                .contentType(MediaType.APPLICATION_JSON);
+
+        mockMvc.perform(request)
+                .andExpect(status().isCreated())
+                .andExpect(content().contentType("application/json"))
+                .andExpect(header().string("Location", "http://localhost/api/projects/100"))
+                .andExpect(jsonPath("$.id").value(project.getId()))
+                .andExpect(jsonPath("$.name").value(name));
+    }
+
+    @Test
+    public void projectName_noDescription_returns201() throws Exception {
+        String name = "valid";
+        project = new Project();
+        project.setName(name);
+        project.setDescription("");
+        ReflectionTestUtils.setField(project, "id", 100L);
+        ProjectRequestRecord requestRecord = new ProjectRequestRecord(name, "");
+        ProjectResponseRecord responseRecord = new ProjectResponseRecord(100L, name, "", null);
+        when(projectMapper.toProject(requestRecord)).thenReturn(project);
+        when(projectRepository.save(any())).thenReturn(project);
+        when(projectMapper.toRecord(any())).thenReturn(responseRecord);
+
+        RequestBuilder request = MockMvcRequestBuilders
+                .post("/api/projects")
+                .accept(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"" + name + "\",\"description\":\"\"}")
+                .contentType(MediaType.APPLICATION_JSON);
+
+        mockMvc.perform(request)
+                .andExpect(status().isCreated())
+                .andExpect(content().contentType("application/json"))
+                .andExpect(header().string("Location", "http://localhost/api/projects/100"))
+                .andExpect(jsonPath("$.id").value(100))
+                .andExpect(jsonPath("$.name").value(name))
+                .andExpect(jsonPath("$.description").value(""));
+
+
+    }
 
 }

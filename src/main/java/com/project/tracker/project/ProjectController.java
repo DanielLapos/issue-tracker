@@ -30,9 +30,7 @@ public class ProjectController {
     public ResponseEntity<ProjectResponseRecord> createProject(@RequestBody @Valid ProjectRequestRecord input) {
         Project project = mapper.toProject(input);
         project.setName(project.getName().trim());
-        if (project.getDescription() != null) {
-            project.setDescription(project.getDescription().trim());
-        }
+
         Project projectSaved = repository.save(project);
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
