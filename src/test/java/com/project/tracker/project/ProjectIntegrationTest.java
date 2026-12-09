@@ -57,4 +57,12 @@ class ProjectIntegrationTest {
                 .andExpect(jsonPath("$.title").value("Project name conflict"))
                 .andExpect(jsonPath("$.detail").value("project with this name already exists"));
     }
+
+    @Test
+    void openApiDocs_returnsSpecWithProjectsPath() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.info.title").value("Issue Tracker API"))
+                .andExpect(jsonPath("$.paths['/api/projects']").exists());
+    }
 }
